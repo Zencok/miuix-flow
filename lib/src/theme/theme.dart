@@ -227,6 +227,7 @@ class MiuixThemeController extends StatefulWidget {
     this.keyColor,
     this.loadSeed,
     this.paletteStyle = MiuixThemePaletteStyle.tonalSpot,
+    this.colorSpec,
     this.isDark,
     required this.child,
   });
@@ -260,6 +261,9 @@ class MiuixThemeController extends StatefulWidget {
   /// palette 风格。对应 Kotlin `paletteStyle`。
   final MiuixThemePaletteStyle paletteStyle;
 
+  /// Optional Monet color specification for both custom and system seeds.
+  final MiuixColorSpec? colorSpec;
+
   /// 是否深色。null 时跟随系统。对应 Kotlin `isDark`。
   final bool? isDark;
 
@@ -277,16 +281,30 @@ class _MiuixThemeControllerState extends State<MiuixThemeController> {
   bool? _platformDark;
 
   MiuixSeedLoader? _loader;
+  MiuixThemePaletteStyle? _platformStyle;
+  MiuixColorSpec? _platformSpec;
   int _request = 0;
 
   void _maybeLoadPlatform(bool dark) {
-    if (_platformDark == dark && _loader == widget.loadSeed) return;
+    if (_platformDark == dark &&
+        _loader == widget.loadSeed &&
+        _platformStyle == widget.paletteStyle &&
+        _platformSpec == widget.colorSpec) {
+      return;
+    }
     _platformDark = dark;
     _loader = widget.loadSeed;
+    _platformStyle = widget.paletteStyle;
+    _platformSpec = widget.colorSpec;
     _platformColors = null;
     final request = ++_request;
     if (_loader == null) return;
-    miuixPlatformDynamicColors(dark: dark, loadSeed: _loader).then((colors) {
+    miuixPlatformDynamicColors(
+      dark: dark,
+      loadSeed: _loader,
+      paletteStyle: widget.paletteStyle,
+      colorSpec: widget.colorSpec,
+    ).then((colors) {
       if (!mounted || request != _request) return;
       setState(() => _platformColors = colors);
     });
@@ -344,11 +362,17 @@ class _MiuixThemeControllerState extends State<MiuixThemeController> {
       return miuixColorsFromSeed(
         seed: seed,
         paletteStyle: widget.paletteStyle,
+        colorSpec: widget.colorSpec,
         dark: dark,
       );
     }
     // 无种子：触发（或复用缓存的）平台壁纸取色；未就绪时用固定种子占位。
     _maybeLoadPlatform(dark);
-    return _platformColors ?? miuixMonetSystemColors(dark: dark);
+    return _platformColors ??
+        miuixMonetSystemColors(
+          dark: dark,
+          paletteStyle: widget.paletteStyle,
+          colorSpec: widget.colorSpec,
+        );
   }
 }

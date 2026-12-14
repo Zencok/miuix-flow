@@ -10,17 +10,26 @@ typedef MiuixSeedLoader = Future<Color?> Function();
 Future<MiuixColors> miuixPlatformDynamicColors({
   required bool dark,
   MiuixSeedLoader? loadSeed,
+  MiuixThemePaletteStyle paletteStyle = MiuixThemePaletteStyle.tonalSpot,
+  MiuixColorSpec? colorSpec,
 }) async {
   Color? seed;
   try {
     seed = await loadSeed?.call();
   } on Exception {
-    return miuixMonetSystemColors(dark: dark);
+    seed = null;
   }
-  if (seed == null) return miuixMonetSystemColors(dark: dark);
+  if (seed == null) {
+    return miuixMonetSystemColors(
+      dark: dark,
+      paletteStyle: paletteStyle,
+      colorSpec: colorSpec,
+    );
+  }
   return miuixColorsFromSeed(
     seed: seed,
-    paletteStyle: MiuixThemePaletteStyle.tonalSpot,
+    paletteStyle: paletteStyle,
+    colorSpec: colorSpec,
     dark: dark,
   );
 }

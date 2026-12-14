@@ -11,6 +11,16 @@ import 'package:material_color_utilities/material_color_utilities.dart';
 
 import 'colors.dart';
 
+/// Palette algorithm requested by the host application.
+enum MiuixColorSpec {
+  spec2021(2021),
+  spec2025(2025),
+  spec2026(2026);
+
+  const MiuixColorSpec(this.year);
+  final int year;
+}
+
 /// 动态配色的 palette 风格。对应 Kotlin `ThemePaletteStyle`。
 enum MiuixThemePaletteStyle {
   tonalSpot,
@@ -24,39 +34,81 @@ enum MiuixThemePaletteStyle {
   content,
   cmf;
 
-  /// Specification used for variants with dedicated phone palette rules.
-  int? get phoneSpecYear => switch (this) {
-    cmf => 2026,
-    tonalSpot || neutral || vibrant || expressive => 2025,
-    _ => null,
+  MiuixColorSpec get defaultSpec => switch (this) {
+    cmf => MiuixColorSpec.spec2026,
+    tonalSpot || neutral || vibrant || expressive => MiuixColorSpec.spec2025,
+    _ => MiuixColorSpec.spec2021,
   };
+
+  /// Keep the current style when possible. CMF is exclusive to Spec 2026.
+  MiuixThemePaletteStyle forSpec(MiuixColorSpec spec) => switch (spec) {
+    MiuixColorSpec.spec2026 => cmf,
+    MiuixColorSpec.spec2025 => defaultSpec == spec ? this : tonalSpot,
+    MiuixColorSpec.spec2021 => this == cmf ? tonalSpot : this,
+  };
+
+  /// Specification used for variants with dedicated phone palette rules.
+  int? get phoneSpecYear =>
+      defaultSpec == MiuixColorSpec.spec2021 ? null : defaultSpec.year;
 }
 
 /// 从种子色生成整套 miuix 配色。对应 Kotlin `colorsFromSeed`。
 /// Map HCT palettes directly to the Miuix tones, retaining translucent overlays.
-/// Tonal Spot, Neutral, Vibrant and Expressive use the 2025 phone palettes.
+/// Omit [colorSpec] to use [MiuixThemePaletteStyle.defaultSpec].
+/// An explicit spec takes precedence over incompatible styles via
+/// [MiuixThemePaletteStyle.forSpec].
 MiuixColors miuixColorsFromSeed({
   required Color seed,
   MiuixThemePaletteStyle paletteStyle = MiuixThemePaletteStyle.tonalSpot,
   required bool dark,
+  MiuixColorSpec? colorSpec,
 }) {
   final Hct hct = Hct.fromInt(_argbOf(seed));
   const double contrast = 0.0;
 
-  final scheme = switch (paletteStyle) {
+  final spec = colorSpec ?? paletteStyle.defaultSpec;
+  final scheme = switch (paletteStyle.forSpec(spec)) {
     MiuixThemePaletteStyle.cmf => _cmfPalettes(hct),
-    MiuixThemePaletteStyle.tonalSpot => _phoneScheme(
-      hct,
-      Variant.tonalSpot,
-      dark,
-    ),
-    MiuixThemePaletteStyle.neutral => _phoneScheme(hct, Variant.neutral, dark),
-    MiuixThemePaletteStyle.vibrant => _phoneScheme(hct, Variant.vibrant, dark),
-    MiuixThemePaletteStyle.expressive => _phoneScheme(
-      hct,
-      Variant.expressive,
-      dark,
-    ),
+    MiuixThemePaletteStyle.tonalSpot =>
+      spec == MiuixColorSpec.spec2021
+          ? _fromScheme(
+              SchemeTonalSpot(
+                sourceColorHct: hct,
+                isDark: dark,
+                contrastLevel: contrast,
+              ),
+            )
+          : _phoneScheme(hct, Variant.tonalSpot, dark),
+    MiuixThemePaletteStyle.neutral =>
+      spec == MiuixColorSpec.spec2021
+          ? _fromScheme(
+              SchemeNeutral(
+                sourceColorHct: hct,
+                isDark: dark,
+                contrastLevel: contrast,
+              ),
+            )
+          : _phoneScheme(hct, Variant.neutral, dark),
+    MiuixThemePaletteStyle.vibrant =>
+      spec == MiuixColorSpec.spec2021
+          ? _fromScheme(
+              SchemeVibrant(
+                sourceColorHct: hct,
+                isDark: dark,
+                contrastLevel: contrast,
+              ),
+            )
+          : _phoneScheme(hct, Variant.vibrant, dark),
+    MiuixThemePaletteStyle.expressive =>
+      spec == MiuixColorSpec.spec2021
+          ? _fromScheme(
+              SchemeExpressive(
+                sourceColorHct: hct,
+                isDark: dark,
+                contrastLevel: contrast,
+              ),
+            )
+          : _phoneScheme(hct, Variant.expressive, dark),
     MiuixThemePaletteStyle.rainbow => _fromScheme(
       SchemeRainbow(sourceColorHct: hct, isDark: dark, contrastLevel: contrast),
     ),
@@ -164,9 +216,14 @@ MiuixColors miuixColorsFromSeed({
 
 /// 默认 Monet 配色：固定种子 `0xFF6750A4` + TonalSpot。
 /// 对应 Kotlin `monetSystemColors`，也是所有非 Android 平台的 platformDynamicColors 回退。
-MiuixColors miuixMonetSystemColors({required bool dark}) => miuixColorsFromSeed(
+MiuixColors miuixMonetSystemColors({
+  required bool dark,
+  MiuixColorSpec? colorSpec,
+  MiuixThemePaletteStyle paletteStyle = MiuixThemePaletteStyle.tonalSpot,
+}) => miuixColorsFromSeed(
   seed: const Color(0xFF6750A4),
-  paletteStyle: MiuixThemePaletteStyle.tonalSpot,
+  paletteStyle: paletteStyle,
+  colorSpec: colorSpec,
   dark: dark,
 );
 
