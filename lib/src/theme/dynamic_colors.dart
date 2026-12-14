@@ -22,11 +22,19 @@ enum MiuixThemePaletteStyle {
   monochrome,
   fidelity,
   content,
+  cmf;
+
+  /// Specification used for variants with dedicated phone palette rules.
+  int? get phoneSpecYear => switch (this) {
+    cmf => 2026,
+    tonalSpot || neutral || vibrant || expressive => 2025,
+    _ => null,
+  };
 }
 
 /// 从种子色生成整套 miuix 配色。对应 Kotlin `colorsFromSeed`。
 /// Map HCT palettes directly to the Miuix tones, retaining translucent overlays.
-/// The current color utility implements Spec 2021 for all supported styles.
+/// Tonal Spot, Neutral, Vibrant and Expressive use the 2025 phone palettes.
 MiuixColors miuixColorsFromSeed({
   required Color seed,
   MiuixThemePaletteStyle paletteStyle = MiuixThemePaletteStyle.tonalSpot,
@@ -35,51 +43,46 @@ MiuixColors miuixColorsFromSeed({
   final Hct hct = Hct.fromInt(_argbOf(seed));
   const double contrast = 0.0;
 
-  final DynamicScheme scheme = switch (paletteStyle) {
-    MiuixThemePaletteStyle.tonalSpot => SchemeTonalSpot(
-      sourceColorHct: hct,
-      isDark: dark,
-      contrastLevel: contrast,
+  final scheme = switch (paletteStyle) {
+    MiuixThemePaletteStyle.cmf => _cmfPalettes(hct),
+    MiuixThemePaletteStyle.tonalSpot => _phoneScheme(
+      hct,
+      Variant.tonalSpot,
+      dark,
     ),
-    MiuixThemePaletteStyle.neutral => SchemeNeutral(
-      sourceColorHct: hct,
-      isDark: dark,
-      contrastLevel: contrast,
+    MiuixThemePaletteStyle.neutral => _phoneScheme(hct, Variant.neutral, dark),
+    MiuixThemePaletteStyle.vibrant => _phoneScheme(hct, Variant.vibrant, dark),
+    MiuixThemePaletteStyle.expressive => _phoneScheme(
+      hct,
+      Variant.expressive,
+      dark,
     ),
-    MiuixThemePaletteStyle.vibrant => SchemeVibrant(
-      sourceColorHct: hct,
-      isDark: dark,
-      contrastLevel: contrast,
+    MiuixThemePaletteStyle.rainbow => _fromScheme(
+      SchemeRainbow(sourceColorHct: hct, isDark: dark, contrastLevel: contrast),
     ),
-    MiuixThemePaletteStyle.expressive => SchemeExpressive(
-      sourceColorHct: hct,
-      isDark: dark,
-      contrastLevel: contrast,
+    MiuixThemePaletteStyle.fruitSalad => _fromScheme(
+      SchemeFruitSalad(
+        sourceColorHct: hct,
+        isDark: dark,
+        contrastLevel: contrast,
+      ),
     ),
-    MiuixThemePaletteStyle.rainbow => SchemeRainbow(
-      sourceColorHct: hct,
-      isDark: dark,
-      contrastLevel: contrast,
+    MiuixThemePaletteStyle.monochrome => _fromScheme(
+      SchemeMonochrome(
+        sourceColorHct: hct,
+        isDark: dark,
+        contrastLevel: contrast,
+      ),
     ),
-    MiuixThemePaletteStyle.fruitSalad => SchemeFruitSalad(
-      sourceColorHct: hct,
-      isDark: dark,
-      contrastLevel: contrast,
+    MiuixThemePaletteStyle.fidelity => _fromScheme(
+      SchemeFidelity(
+        sourceColorHct: hct,
+        isDark: dark,
+        contrastLevel: contrast,
+      ),
     ),
-    MiuixThemePaletteStyle.monochrome => SchemeMonochrome(
-      sourceColorHct: hct,
-      isDark: dark,
-      contrastLevel: contrast,
-    ),
-    MiuixThemePaletteStyle.fidelity => SchemeFidelity(
-      sourceColorHct: hct,
-      isDark: dark,
-      contrastLevel: contrast,
-    ),
-    MiuixThemePaletteStyle.content => SchemeContent(
-      sourceColorHct: hct,
-      isDark: dark,
-      contrastLevel: contrast,
+    MiuixThemePaletteStyle.content => _fromScheme(
+      SchemeContent(sourceColorHct: hct, isDark: dark, contrastLevel: contrast),
     ),
   };
 
@@ -159,7 +162,7 @@ MiuixColors miuixColorsFromSeed({
   );
 }
 
-/// 默认 Monet 配色：固定种子 `0xFF6750A4` + TonalSpot + Spec2021。
+/// 默认 Monet 配色：固定种子 `0xFF6750A4` + TonalSpot。
 /// 对应 Kotlin `monetSystemColors`，也是所有非 Android 平台的 platformDynamicColors 回退。
 MiuixColors miuixMonetSystemColors({required bool dark}) => miuixColorsFromSeed(
   seed: const Color(0xFF6750A4),
@@ -171,4 +174,161 @@ MiuixColors miuixMonetSystemColors({required bool dark}) => miuixColorsFromSeed(
 int _argbOf(Color c) {
   int ch(double v) => (v * 255.0).round().clamp(0, 255);
   return (ch(c.a) << 24) | (ch(c.r) << 16) | (ch(c.g) << 8) | ch(c.b);
+}
+
+// Adapted from Material Color Utilities, ColorSpec2025.java (PHONE).
+// Copyright 2025 Google LLC. SPDX-License-Identifier: Apache-2.0
+// Miuix selects its own role tones, so only palette construction is needed.
+_Palettes _phoneScheme(Hct seed, Variant variant, bool dark) {
+  final h = seed.hue;
+  // Each upper bound is exclusive. A hue on a boundary belongs to the next band.
+  double band(List<int> ends, List<double> values) {
+    for (var i = 0; i < ends.length; i++) {
+      if (h < ends[i]) return values[i];
+    }
+    return values.last;
+  }
+
+  double rotate(List<int> ends, List<double> offsets) =>
+      (h + band(ends, offsets)) % 360;
+  final errorHue = band(
+    const [3, 13, 23, 33, 43, 153, 273],
+    const [12, 22, 32, 12, 22, 32, 22, 12],
+  );
+  _Palettes build({
+    required double primary,
+    required TonalPalette secondary,
+    required TonalPalette tertiary,
+    required double neutralHue,
+    required double neutral,
+    required double multiplier,
+    required double error,
+  }) => (
+    primaryPalette: TonalPalette.of(h, primary),
+    secondaryPalette: secondary,
+    tertiaryPalette: tertiary,
+    neutralPalette: TonalPalette.of(neutralHue, neutral),
+    neutralVariantPalette: TonalPalette.of(neutralHue, neutral * multiplier),
+    errorPalette: TonalPalette.of(errorHue, error),
+  );
+  switch (variant) {
+    case Variant.tonalSpot:
+      return build(
+        primary: dark ? 26 : 32,
+        secondary: TonalPalette.of(h, 16),
+        tertiary: TonalPalette.of(
+          rotate(const [20, 71, 161, 333], const [-40, 48, -32, 40, -32]),
+          28,
+        ),
+        neutralHue: h,
+        neutral: 5,
+        multiplier: 1.7,
+        error: 60,
+      );
+    case Variant.neutral:
+      final blue = h >= 250 && h < 270;
+      return build(
+        primary: blue ? 12 : 8,
+        secondary: TonalPalette.of(h, blue ? 6 : 4),
+        tertiary: TonalPalette.of(
+          rotate(
+            const [38, 105, 161, 204, 278, 333],
+            const [-32, 26, 10, -39, 24, -15, -32],
+          ),
+          20,
+        ),
+        neutralHue: h,
+        neutral: 1.4,
+        multiplier: 2.2,
+        error: 50,
+      );
+    case Variant.vibrant:
+      final accent = rotate(
+        const [38, 105, 140, 333],
+        const [-14, 10, -14, 10, -14],
+      );
+      return build(
+        primary: 74,
+        secondary: TonalPalette.of(accent, 56),
+        tertiary: TonalPalette.of(
+          rotate(
+            const [38, 71, 105, 140, 161, 253, 333],
+            const [-72, 35, 24, -24, 62, 50, 62, -72],
+          ),
+          56,
+        ),
+        neutralHue: accent,
+        neutral: 28,
+        multiplier: 1.29,
+        error: 80,
+      );
+    case Variant.expressive:
+      const bands = [105, 140, 204, 253, 278, 300, 333];
+      final neutralHue = rotate(
+        const [71, 124, 253, 278, 300],
+        const [10, 0, 10, 0, 10, 0],
+      );
+      final yellow = neutralHue >= 105 && neutralHue < 125;
+      return build(
+        primary: dark ? 36 : 48,
+        secondary: TonalPalette.of(
+          rotate(bands, const [-160, 155, -100, 96, -96, -156, -165, -160]),
+          dark ? 16 : 24,
+        ),
+        tertiary: TonalPalette.of(
+          rotate(bands, const [-165, 160, -105, 101, -101, -160, -170, -165]),
+          48,
+        ),
+        neutralHue: neutralHue,
+        neutral: dark ? (yellow ? 6 : 14) : 18,
+        multiplier: yellow ? 1.6 : 2.3,
+        error: 64,
+      );
+    default:
+      throw ArgumentError.value(variant, 'variant');
+  }
+}
+
+typedef _Palettes = ({
+  TonalPalette primaryPalette,
+  TonalPalette secondaryPalette,
+  TonalPalette tertiaryPalette,
+  TonalPalette neutralPalette,
+  TonalPalette neutralVariantPalette,
+  TonalPalette errorPalette,
+});
+_Palettes _fromScheme(DynamicScheme scheme) => (
+  primaryPalette: scheme.primaryPalette,
+  secondaryPalette: scheme.secondaryPalette,
+  tertiaryPalette: scheme.tertiaryPalette,
+  neutralPalette: scheme.neutralPalette,
+  neutralVariantPalette: scheme.neutralVariantPalette,
+  errorPalette: scheme.errorPalette,
+);
+
+// Adapted from Material Color Utilities SchemeCmf.java (Apache-2.0).
+// Copyright 2026 Google LLC. Miuix passes one seed, so the primary and
+// tertiary hues coincide and the error hue reduces to these bands.
+_Palettes _cmfPalettes(Hct seed) {
+  final h = seed.hue;
+  final c = seed.chroma;
+  final errorHue = switch (h) {
+    <= 8 => 28.0,
+    <= 24 => 32.0,
+    <= 28 => 16.0,
+    <= 32 => 20.0,
+    <= 40 => 24.0,
+    <= 152 => 32.0,
+    <= 272 => 24.0,
+    _ => 16.0,
+  };
+  final neutral = TonalPalette.of(h, c * .2);
+  return (
+    primaryPalette: TonalPalette.of(h, c),
+    secondaryPalette: TonalPalette.of(h, c * .5),
+    tertiaryPalette: TonalPalette.of(h, c * .75),
+    neutralPalette: neutral,
+    neutralVariantPalette: neutral,
+    errorPalette: TonalPalette.of(errorHue, c < 50 ? 50 : c),
+  );
 }

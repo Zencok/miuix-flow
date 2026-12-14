@@ -12,17 +12,12 @@ void main() {
   for (final dark in [false, true]) {
     test('Monet uses palette tones and keeps overlay opacity dark=$dark', () {
       const seed = Color(0xff6750a4);
-      final scheme = SchemeTonalSpot(
-        sourceColorHct: Hct.fromInt(seed.toARGB32()),
-        isDark: dark,
-        contrastLevel: 0,
-      );
+      final hue = Hct.fromInt(seed.toARGB32()).hue;
+      final primary = TonalPalette.of(hue, dark ? 26 : 32);
+      final neutral = TonalPalette.of(hue, 5);
       final colors = miuixColorsFromSeed(seed: seed, dark: dark);
-      expect(colors.primary, Color(scheme.primaryPalette.get(dark ? 78 : 42)));
-      expect(
-        colors.surfaceContainerHigh,
-        Color(scheme.neutralPalette.get(dark ? 17 : 92)),
-      );
+      expect(colors.primary, Color(primary.get(dark ? 78 : 42)));
+      expect(colors.surfaceContainerHigh, Color(neutral.get(dark ? 17 : 92)));
       expect(colors.secondaryVariant, colors.surfaceContainerHigh);
       expect(
         colors.onSurfaceVariantSummary,

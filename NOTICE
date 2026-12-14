@@ -9,3 +9,7 @@ Copyright 2026, compose-miuix-ui contributors. Apache License 2.0.
 Miuix Flow modifications include modular organization, glass controls,
 palette mapping, navigation inset handling, scrollable glass
 tabs, smooth end caps, host-provided system colors and test fixtures.
+
+Phone palette formulas adapted from Material Color Utilities, ColorSpec2025.java.
+Copyright 2025 Google LLC. Apache License 2.0.
+Single-seed CMF palettes adapted from SchemeCmf.java, Copyright 2026 Google LLC. Apache License 2.0.

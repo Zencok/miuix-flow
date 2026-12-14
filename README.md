@@ -18,7 +18,7 @@
 
 | 入口 | 用途 |
 | --- | --- |
-| `theme.dart` · `color.dart` | 浅色与深色主题、动态配色、字体和动效 |
+| `theme.dart` · `color.dart` | 浅色与深色主题、动态配色（CMF 使用 Spec2026，Tonal Spot、Neutral、Vibrant 和 Expressive 使用 Spec2025）、字体和动效 |
 | `foundation.dart` · `layout.dart` | 连续圆角、卡片、进度条、滚动条、回弹与下拉刷新 |
 | `controls.dart` · `pickers.dart` | 按钮、开关、滑块、日期和颜色选择器 |
 | `navigation.dart` | 折叠顶栏、标签页、分页、底部与侧边导航 |
