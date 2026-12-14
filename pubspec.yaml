@@ -1,0 +1,31 @@
+name: miuix_flow
+description: Miuix Flow provides HyperOS-style Flutter components, motion, glass effects and dynamic themes.
+publish_to: none
+version: 1.0.0
+repository: https://github.com/Zencok/miuix-flow
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.50.1'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # Flutter pins the compatible release.
+  material_color_utilities: '>=0.13.0 <1.0.0'
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  shaders:
+    - shaders/miuix_bloom_stroke.frag
+    - shaders/miuix_os4_glass.frag
+    - shaders/miuix_os4_mask.frag
+    - shaders/miuix_os4_stroke.frag
+    - shaders/miuix_os4_shadow.frag
+    - shaders/miuix_os4_rim.frag
+    - shaders/miuix_os4_blend.frag

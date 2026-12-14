@@ -1,0 +1,11 @@
+Miuix Flow
+Copyright 2026 flutter_miuix contributors
+Derived from ChuxinNeko/flutter_miuix (41d11b3), Apache License 2.0.
+
+Includes adaptations of compose-miuix-ui/miuix (through 301cdfcc),
+including the variable symbol outlines and glass action shapes.
+Copyright 2026, compose-miuix-ui contributors. Apache License 2.0.
+
+Miuix Flow modifications include modular organization, glass controls,
+palette mapping, navigation inset handling, scrollable glass
+tabs, smooth end caps, host-provided system colors and test fixtures.
