@@ -8,12 +8,9 @@
 
 ### 组件预览
 
-<p>
-<a href="assets/light.png"><img src="assets/light.png" width="24%" alt="浅色玻璃材质与悬浮导航栏"></a>
-<a href="assets/light_menu.png"><img src="assets/light_menu.png" width="24%" alt="浅色弹出菜单"></a>
-<a href="assets/dark.png"><img src="assets/dark.png" width="24%" alt="深色玻璃材质与悬浮导航栏"></a>
-<a href="assets/dark_menu.png"><img src="assets/dark_menu.png" width="24%" alt="深色弹出菜单"></a>
-</p>
+| 设置 · 浅色 | 设置 · 深色 | 天气 · 浅色 | 天气 · 深色 |
+| :---: | :---: | :---: | :---: |
+| [![浅色设置](assets/controls_light.png)](assets/controls_light.png) | [![深色设置](assets/controls_dark.png)](assets/controls_dark.png) | [![浅色玻璃面板](assets/glass_light.png)](assets/glass_light.png) | [![深色玻璃面板](assets/glass_dark.png)](assets/glass_dark.png) |
 
 ### 模块
 

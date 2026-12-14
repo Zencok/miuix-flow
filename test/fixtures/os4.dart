@@ -1,8 +1,10 @@
 // HyperOS 4 opt-in showcase. Existing pages retain their original styles.
 import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:miuix_flow/miuix_flow.dart';
+
 import 'common.dart';
 
 class Os4Showcase extends StatefulWidget {
@@ -34,14 +36,9 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
       _progressiveBlur = false,
       _navTrailingSearch = true,
       _scrolled = false;
-  int _tab = 0,
-      _nav = 0,
-      _preset = 7,
-      _materialIndex = 0,
-      _strokeIndex = 2,
-      _logLevel = 2;
+  int _tab = 0, _nav = 0, _preset = 7, _materialIndex = 0, _strokeIndex = 2;
   Rect? _secondaryBounds;
-  String _message = '滚动页面，观察顶栏和标签材质的显隐。';
+  String? _message;
   final _presets = MiuixGlassStyles.values.entries.toList();
 
   static const _materialNames = [
@@ -54,7 +51,6 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
     'Action Bar Mask Dark',
   ];
   static const _strokeNames = ['无描边', 'Small', 'Middle', 'Big'];
-  static const _logLevels = ['Verbose', 'Debug', 'Info', 'Warn', 'Error'];
 
   MiuixGlassMaterial? get _selectedMaterial => switch (_materialIndex) {
     1 => MiuixGlassMaterials.puredThinGlassLight,
@@ -98,7 +94,11 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
     super.dispose();
   }
 
-  Widget _section(String title, List<Widget> children) => Padding(
+  Widget _section(
+    String title,
+    List<Widget> children, {
+    bool preferences = false,
+  }) => Padding(
     padding: const EdgeInsets.only(bottom: 20),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -109,12 +109,12 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
         ),
         MiuixCard(
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: preferences ? EdgeInsets.zero : const EdgeInsets.all(16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (var i = 0; i < children.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 12),
+                  if (i > 0 && !preferences) const SizedBox(height: 12),
                   children[i],
                 ],
               ],
@@ -145,8 +145,7 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
             child: MiuixScaffold(
               contentWindowInsets: embedded ? EdgeInsets.zero : null,
               topBar: MiuixGlassTopAppBar(
-                title: 'HyperOS 4',
-                subtitle: 'Glass · 独立启用，不覆盖旧组件',
+                title: 'Miuix Flow',
                 backdrop: _backdrop,
                 progressiveBlur: _progressiveBlur,
                 material: selectedMaterial,
@@ -180,7 +179,7 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
                   ),
                 ],
                 bottomContent: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
                   child: _joined
                       ? MiuixGlassSegmentedTabRow(
                           tabs: const ['组件', '材质', '图标'],
@@ -207,7 +206,7 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
               bottomBar: SafeArea(
                 top: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 16),
                   child: Center(
                     heightFactor: 1,
                     child: ConstrainedBox(
@@ -279,7 +278,7 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
                       padding:
                           padding +
                           const EdgeInsets.symmetric(
-                            horizontal: 12,
+                            horizontal: 24,
                             vertical: 12,
                           ),
                       children: [
@@ -289,57 +288,43 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                _section('交互与布局', [
-                                  MiuixText(_message),
-                                  Wrap(
-                                    spacing: 8,
-                                    runSpacing: 8,
-                                    children: [
-                                      MiuixButton(
-                                        onPressed: () =>
-                                            setState(() => _joined = !_joined),
-                                        child: Text(
-                                          _joined ? '使用独立标签' : '使用连体标签',
-                                        ),
-                                      ),
-                                      MiuixButton(
-                                        onPressed: () => setState(
-                                          () => _neutral = !_neutral,
-                                        ),
-                                        child: const Text('切换中性色'),
-                                      ),
-                                      MiuixButton(
-                                        onPressed: () => setState(
-                                          () => _navVisible = !_navVisible,
-                                        ),
-                                        child: const Text('导航显隐'),
-                                      ),
-                                      MiuixButton(
-                                        onPressed: () => setState(
-                                          () => _progressiveBlur =
-                                              !_progressiveBlur,
-                                        ),
-                                        child: Text(
-                                          _progressiveBlur
-                                              ? '关闭渐进模糊'
-                                              : '开启渐进模糊',
-                                        ),
-                                      ),
-                                      MiuixButton(
-                                        onPressed: () => setState(
-                                          () => _navTrailingSearch =
-                                              !_navTrailingSearch,
-                                        ),
-                                        child: Text(
-                                          _navTrailingSearch
-                                              ? '隐藏导航搜索钮'
-                                              : '显示导航搜索钮',
-                                        ),
-                                      ),
-                                    ],
+                                _section('标签与导航', [
+                                  MiuixSwitchPreference(
+                                    title: '分段标签',
+                                    value: _joined,
+                                    onChanged: (v) =>
+                                        setState(() => _joined = v),
+                                  ),
+                                  MiuixSwitchPreference(
+                                    title: '中性色标签',
+                                    enabled: !_joined,
+                                    value: _neutral,
+                                    onChanged: (v) =>
+                                        setState(() => _neutral = v),
+                                  ),
+                                  MiuixSwitchPreference(
+                                    title: '底部导航',
+                                    value: _navVisible,
+                                    onChanged: (v) =>
+                                        setState(() => _navVisible = v),
+                                  ),
+                                  MiuixSwitchPreference(
+                                    title: '导航搜索按钮',
+                                    enabled: _navVisible,
+                                    value: _navTrailingSearch,
+                                    onChanged: (v) =>
+                                        setState(() => _navTrailingSearch = v),
+                                  ),
+                                ], preferences: true),
+                                _section('玻璃效果', [
+                                  MiuixSwitchPreference(
+                                    title: '渐进模糊',
+                                    value: _progressiveBlur,
+                                    onChanged: (v) =>
+                                        setState(() => _progressiveBlur = v),
                                   ),
                                   MiuixGlassDropdownPreference(
-                                    title: '玻璃材质覆盖',
+                                    title: '玻璃材质',
                                     items: _materialNames,
                                     selectedIndex: _materialIndex,
                                     backdrop: _backdrop,
@@ -356,20 +341,8 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
                                     onSelectedIndexChange: (i) =>
                                         setState(() => _strokeIndex = i),
                                   ),
-                                  MiuixGlassDropdownPreference(
-                                    title: '蓝牙协议栈日志',
-                                    items: _logLevels,
-                                    selectedIndex: _logLevel,
-                                    backdrop: _backdrop,
-                                    visuals: popupVisuals,
-                                    onSelectedIndexChange: (i) =>
-                                        setState(() => _logLevel = i),
-                                  ),
-                                  MiuixText(
-                                    '当前标签 ${_tab + 1} · 导航 ${_nav + 1}',
-                                  ),
-                                ]),
-                                _section('玻璃材质 · 35 组源端 token', [
+                                ], preferences: true),
+                                _section('玻璃预览', [
                                   SizedBox(
                                     height: 220,
                                     child: ClipRRect(
@@ -442,10 +415,6 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
                                       child: Text(_presets[_preset].key),
                                     ),
                                   ),
-                                  const MiuixText(
-                                    '预览使用独立 backdrop；采样组件不在自己捕获的子树内。'
-                                    '面板带 pured-thin 材质，token 只改折射与着色。',
-                                  ),
                                 ]),
                                 _section('弹层', [
                                   MiuixGlassAnchor(
@@ -466,11 +435,9 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
                                         setState(() => _bottomSheet = true),
                                     child: const Text('玻璃底部抽屉'),
                                   ),
-                                  const MiuixText(
-                                    '右上角按钮演示按钮→菜单形变；进入“更多选项”查看二级菜单。',
-                                  ),
+                                  if (_message != null) MiuixText(_message!),
                                 ]),
-                                _section('OS4 符号图标 · 176 × 5 字重', [
+                                _section('图标字重', [
                                   for (final weight in MiuixIconWeight.values)
                                     Row(
                                       children: [
@@ -496,30 +463,6 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
                                       ],
                                     ),
                                 ]),
-                                for (var i = 0; i < 5; i++)
-                                  _section('滚动采样 ${i + 1}', [
-                                    MiuixText(
-                                      '背景颜色和文字经过栏位时会参与模糊与混色。',
-                                      color:
-                                          theme.colors.onSurfaceVariantSummary,
-                                    ),
-                                    Container(
-                                      height: 48,
-                                      decoration: BoxDecoration(
-                                        borderRadius: BorderRadius.circular(12),
-                                        gradient: LinearGradient(
-                                          colors: [
-                                            Colors.blue.withValues(
-                                              alpha: .2 + i * .1,
-                                            ),
-                                            Colors.purple.withValues(
-                                              alpha: .15 + i * .08,
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                  ]),
                               ],
                             ),
                           ),
@@ -579,7 +522,6 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
                   anchor: _rowAnchor,
                   child: MiuixGlassPopupItem(
                     text: '更多选项',
-                    summary: '展开二级面板',
                     showArrow: true,
                     arrowRotation: _secondary ? -90 : 0,
                     onPressed: () {
@@ -645,8 +587,8 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
           MiuixGlassDialog(
             show: _dialog,
             backdrop: _pageBackdrop,
-            title: 'HyperOS 4',
-            summary: '新的玻璃材质与组件可以按需启用，原有界面与组件默认样式保持不变。',
+            title: 'Miuix Flow',
+            summary: '轻点下方按钮关闭对话框。',
             material: selectedMaterial,
             stroke: selectedStroke,
             showStroke: _showStroke,
@@ -672,7 +614,7 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
           ),
           MiuixGlassBottomSheet(
             show: _bottomSheet,
-            title: 'Glass Bottom Sheet',
+            title: '图标列表',
             backdrop: _pageBackdrop,
             material: selectedMaterial,
             stroke: selectedStroke,
@@ -685,23 +627,17 @@ class _Os4ShowcaseState extends State<Os4Showcase> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    MiuixText(
-                      '拖拽把手或滚动列表体验三层玻璃抽屉材质。',
-                      color: theme.colors.onSurfaceVariantSummary,
-                    ),
-                    const SizedBox(height: 12),
-                    for (var i = 0; i < 8; i++) ...[
+                    for (final name in MiuixIcons.os4.names.take(12)) ...[
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        child: Row(
                           children: [
-                            MiuixText('抽屉条目 ${i + 1}'),
-                            MiuixText(
-                              '前景文字在模糊页面之上保持锐利。',
-                              fontSize: theme.textStyles.body2.fontSize,
-                              color: theme.colors.onSurfaceVariantSummary,
+                            MiuixIcon(
+                              vector: MiuixIcons.os4.byName(name)!,
+                              size: 24,
                             ),
+                            const SizedBox(width: 16),
+                            Expanded(child: MiuixText(name)),
                           ],
                         ),
                       ),
